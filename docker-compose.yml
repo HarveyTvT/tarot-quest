@@ -1,0 +1,32 @@
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tarot_quest
+      MYSQL_USER: tarot
+      MYSQL_PASSWORD: tarot
+    volumes:
+      - tarot_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-proot", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # Dev-only secret — replace with a real secret in production
+      TQ_JWT_SECRET: devsecret
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  tarot_mysql_data:

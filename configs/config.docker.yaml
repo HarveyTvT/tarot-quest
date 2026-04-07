@@ -1,0 +1,11 @@
+server:
+  addr: ":8080"
+  base_url: "http://localhost:8080"
+
+db:
+  dsn: "tarot:tarot@tcp(mysql:3306)/tarot_quest?parseTime=true&charset=utf8mb4&loc=Local"
+
+jwt:
+  secret_env: TQ_JWT_SECRET
+  access_ttl: 1h
+  refresh_ttl: 720h
