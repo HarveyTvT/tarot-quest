@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -51,6 +52,14 @@ func run(configPath string) error {
 	}
 	defer bunDB.Close()
 
+	// Verify connectivity early so a bad DSN surfaces with a clear
+	// "connect mysql" error rather than as a migration timeout.
+	pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelPing()
+	if err := bunDB.PingContext(pingCtx); err != nil {
+		return fmt.Errorf("connect mysql: %w", err)
+	}
+
 	migrateCtx, cancelMigrate := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancelMigrate()
 	if err := db.RunMigrations(migrateCtx, bunDB); err != nil {
@@ -69,12 +78,15 @@ func run(configPath string) error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	// Graceful shutdown.
+	// Register the signal handler BEFORE launching the server so no
+	// SIGTERM can be missed in the window between goroutine start and
+	// signal.Notify registration.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	idleClosed := make(chan struct{})
 	go func() {
-		sig := make(chan os.Signal, 1)
-		signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
-		<-sig
+		<-ctx.Done()
 		slog.Info("shutting down")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()

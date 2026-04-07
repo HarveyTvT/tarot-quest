@@ -46,6 +46,15 @@ func New(opts Options) (*Server, error) {
 	// the full request path, including the /api/v1 prefix declared in
 	// each proto's google.api.http annotation, so we forward anything
 	// under /api/ to it.
+	//
+	// TODO(P7-admin-uploads): When the multipart upload handler at
+	// POST /api/v1/admin/uploads/image is added, it MUST be registered
+	// before this wildcard, otherwise gin's router will dispatch the
+	// request to the gateway mux (which has no such route) and return
+	// 404. The single hand-written gin handler is the only allowed
+	// exception to the "all business endpoints go through grpc-gateway"
+	// rule — see docs/superpowers/specs/2026-04-07-tarot-quest-design.md
+	// section 4 ("业务接口约定").
 	engine.Any("/api/*path", gin.WrapH(gwMux))
 
 	return &Server{engine: engine}, nil

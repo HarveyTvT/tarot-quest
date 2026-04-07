@@ -31,8 +31,13 @@ type DBConfig struct {
 }
 
 type JWTConfig struct {
-	SecretEnv  string `yaml:"secret_env"`
-	Secret     string `yaml:"-"`
+	SecretEnv string `yaml:"secret_env"`
+	Secret    string `yaml:"-"`
+
+	// TODO(P3): These are stored as strings in P1 because no consumer
+	// exists yet. P3 (auth) should parse them with time.ParseDuration
+	// and validate at boot, then change these field types to
+	// time.Duration. Update the test to assert the parsed values.
 	AccessTTL  string `yaml:"access_ttl"`
 	RefreshTTL string `yaml:"refresh_ttl"`
 }

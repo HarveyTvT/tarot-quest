@@ -31,3 +31,10 @@ func TestNew_BadDSN(t *testing.T) {
 	_, err := db.New("not-a-valid-dsn")
 	require.Error(t, err)
 }
+
+func TestNew_DSNMissingParseTime(t *testing.T) {
+	// A syntactically valid DSN without parseTime=true should be rejected.
+	_, err := db.New("user:pass@tcp(localhost:3306)/dbname")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "parseTime")
+}
