@@ -1,0 +1,36 @@
+# Binaries
+/bin/
+/tmp/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.html
+
+# Local config overrides
+configs/config.local.yaml
+configs/config.yaml
+
+# Environment files
+.env
+.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Air hot reload
+tmp/
+
+# Frontend (placeholder for later phases)
+web/node_modules/
+web/dist/
+web-admin/node_modules/
+web-admin/dist/
