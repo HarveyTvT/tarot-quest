@@ -1,0 +1,71 @@
+// Package server assembles the gin engine, registers grpc-gateway
+// in-process handlers for every business service, and exposes the
+// resulting http.Handler.
+package server
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/gin-gonic/gin"
+	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
+
+	tarotv1 "github.com/harveytvt/tarot-quest/gen/go/tarot/v1"
+)
+
+// Options configures the server.
+type Options struct {
+	Version string
+}
+
+// Server holds the assembled handler. New() returns a ready instance;
+// callers wrap Handler() in their own http.Server to control listening.
+type Server struct {
+	engine *gin.Engine
+}
+
+// Handler returns the http.Handler for use with http.ListenAndServe or
+// httptest.NewServer.
+func (s *Server) Handler() *gin.Engine { return s.engine }
+
+// New constructs the server. It registers HealthService directly with
+// the grpc-gateway runtime using RegisterHealthServiceHandlerServer,
+// which dispatches in-process — no real gRPC server, no network hop.
+// New business services will be added here in subsequent phases.
+func New(opts Options) (*Server, error) {
+	gin.SetMode(gin.ReleaseMode)
+	engine := gin.New()
+	engine.Use(gin.Recovery())
+
+	gwMux, err := buildGatewayMux(opts.Version)
+	if err != nil {
+		return nil, err
+	}
+
+	// Mount the gateway mux. The grpc-gateway runtime matches against
+	// the full request path, including the /api/v1 prefix declared in
+	// each proto's google.api.http annotation, so we forward anything
+	// under /api/ to it.
+	engine.Any("/api/*path", gin.WrapH(gwMux))
+
+	return &Server{engine: engine}, nil
+}
+
+// buildGatewayMux registers each service implementation directly with
+// the grpc-gateway runtime via the generated *HandlerServer functions.
+// This is the in-process registration mode supported by grpc-gateway:
+// requests are dispatched to the Go method without serializing through
+// a gRPC client connection.
+func buildGatewayMux(version string) (*runtime.ServeMux, error) {
+	mux := runtime.NewServeMux()
+
+	if err := tarotv1.RegisterHealthServiceHandlerServer(
+		context.Background(),
+		mux,
+		newHealthService(version),
+	); err != nil {
+		return nil, fmt.Errorf("register health gateway: %w", err)
+	}
+
+	return mux, nil
+}
