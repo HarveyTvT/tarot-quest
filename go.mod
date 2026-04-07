@@ -3,14 +3,15 @@ module github.com/harveytvt/tarot-quest
 go 1.26.1
 
 require (
-	github.com/gin-gonic/gin v1.10.0
-	github.com/uptrace/bun v1.2.18
-	github.com/uptrace/bun/dialect/mysqldialect v1.2.18
-	github.com/uptrace/bun/driver/sqliteshim v1.2.18
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.22.0
-	google.golang.org/grpc v1.66.0
-	google.golang.org/protobuf v1.34.2
-	gopkg.in/yaml.v3 v3.0.1
-	github.com/stretchr/testify v1.9.0
-	github.com/go-sql-driver/mysql v1.8.1
+	google.golang.org/genproto/googleapis/api v0.0.0-20260209200024-4cfbd4190f57
+	google.golang.org/grpc v1.71.0
+	google.golang.org/protobuf v1.36.11
+)
+
+require (
+	golang.org/x/net v0.38.0 // indirect
+	golang.org/x/sys v0.41.0 // indirect
+	golang.org/x/text v0.23.0 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260203192932-546029d2fa20 // indirect
 )

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package tarot.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/harveytvt/tarot-quest/gen/go/tarot/v1;tarotv1";
+
+// HealthService reports liveness of the Tarot Quest backend.
+service HealthService {
+  // Check returns OK if the server is alive.
+  rpc Check(CheckRequest) returns (CheckResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/health/check"
+    };
+  }
+}
+
+message CheckRequest {}
+
+message CheckResponse {
+  string status = 1; // always "ok"
+  string version = 2; // build version
+}
