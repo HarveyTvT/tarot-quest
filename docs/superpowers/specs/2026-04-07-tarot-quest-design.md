@@ -395,7 +395,7 @@ tts:
 
 - Persona 表存的是 `llm_provider_name` / `tts_provider_name` 字符串，运行时由 Registry 解析为具体 client；DB 不存任何 API key
 - 当前唯一 LLM kind 是 `openai_compatible`，覆盖 OpenRouter / 硅基流动 / 任何 OpenAI 兼容网关；后续接入 Anthropic 原生只需新增一个 `kind`，调用方代码不变
-- TTS edge_tts 的 Go 实现直连 Microsoft Edge TTS 的 websocket 端点（参考开源实现），不依赖 Python 子进程
+- TTS edge_tts 的 Go 实现通过 https://realdubbing.com/api/tts/generate 第三方代理调用 Microsoft Edge TTS（无需鉴权，不依赖 Python 子进程）；voice id 使用标准的 Microsoft Edge TTS 命名（如 zh-CN-XiaoxiaoNeural）
 - 后台编辑 persona 时校验 provider name 必须在 Registry 中注册，避免运行时错误
 - `reading_messages` 持久化"当时使用的 provider/model/voice"，后续若管理员改了 persona 配置，历史消息仍可追溯原始上下文
 

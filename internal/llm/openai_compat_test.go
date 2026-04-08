@@ -180,3 +180,46 @@ func TestOpenAICompat_ChatStream_HTTPError(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "500")
 }
+
+func TestOpenAICompat_ChatStream_MidStreamMalformedJSON(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		flusher, ok := w.(http.Flusher)
+		require.True(t, ok)
+
+		write := func(s string) {
+			_, _ = w.Write([]byte(s))
+			flusher.Flush()
+		}
+
+		// One valid delta then a malformed JSON payload. The producer
+		// must surface the parse error via a chunk.Err and stop.
+		write("data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"}}]}\n\n")
+		write("data: {not-valid-json\n\n")
+	}))
+	defer srv.Close()
+
+	p := llm.NewOpenAICompat("test", srv.URL, "k")
+	ch, err := p.ChatStream(context.Background(), llm.ChatRequest{
+		Model:    "m",
+		Messages: []llm.Message{{Role: llm.RoleUser, Content: "hi"}},
+	})
+	require.NoError(t, err)
+
+	var sawDelta bool
+	var sawErr bool
+	for chunk := range ch {
+		if chunk.Err != nil {
+			sawErr = true
+			require.Contains(t, chunk.Err.Error(), "parse stream chunk")
+			continue
+		}
+		if chunk.Delta == "hello" {
+			sawDelta = true
+		}
+	}
+
+	require.True(t, sawDelta, "expected the valid delta to arrive before the error")
+	require.True(t, sawErr, "expected an error chunk for the malformed payload")
+}

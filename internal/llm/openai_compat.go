@@ -168,14 +168,14 @@ func (p *OpenAICompat) ChatStream(ctx context.Context, req ChatRequest) (<-chan 
 	}
 
 	out := make(chan ChatChunk, 16)
-	go p.consumeStream(resp.Body, out)
+	go p.consumeStream(ctx, resp.Body, out)
 	return out, nil
 }
 
 // consumeStream reads SSE lines from body, parses each `data:` payload
 // as a JSON chunk, and forwards them to out. Closes out when done.
 // Body is closed by this goroutine.
-func (p *OpenAICompat) consumeStream(body io.ReadCloser, out chan<- ChatChunk) {
+func (p *OpenAICompat) consumeStream(ctx context.Context, body io.ReadCloser, out chan<- ChatChunk) {
 	defer body.Close()
 	defer close(out)
 
@@ -207,7 +207,10 @@ func (p *OpenAICompat) consumeStream(body io.ReadCloser, out chan<- ChatChunk) {
 
 		var parsed streamPayload
 		if err := json.Unmarshal([]byte(payload), &parsed); err != nil {
-			out <- ChatChunk{Err: fmt.Errorf("parse stream chunk: %w", err)}
+			select {
+			case out <- ChatChunk{Err: fmt.Errorf("parse stream chunk: %w", err)}:
+			case <-ctx.Done():
+			}
 			return
 		}
 		if len(parsed.Choices) == 0 {
@@ -222,10 +225,17 @@ func (p *OpenAICompat) consumeStream(body io.ReadCloser, out chan<- ChatChunk) {
 			chunk.PromptTokens = parsed.Usage.PromptTokens
 			chunk.CompletionTokens = parsed.Usage.CompletionTokens
 		}
-		out <- chunk
+		select {
+		case out <- chunk:
+		case <-ctx.Done():
+			return
+		}
 	}
 
 	if err := scanner.Err(); err != nil {
-		out <- ChatChunk{Err: fmt.Errorf("scan stream: %w", err)}
+		select {
+		case out <- ChatChunk{Err: fmt.Errorf("scan stream: %w", err)}:
+		case <-ctx.Done():
+		}
 	}
 }

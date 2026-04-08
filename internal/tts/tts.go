@@ -19,10 +19,14 @@ import (
 var ErrProviderNotFound = errors.New("tts provider not found")
 
 // SynthRequest is the input to Synthesize.
+//
+// TODO(P5): add Speed/Rate field once a provider is added that
+// supports it (ElevenLabs voice_settings does not expose speed
+// directly; Microsoft Edge TTS via realdubbing exposes a "rate"
+// parameter that we don't yet pass through).
 type SynthRequest struct {
 	Text    string
 	VoiceID string
-	Speed   float32 // 1.0 = normal; 0 means use provider default
 }
 
 // SynthResponse is the output of a successful Synthesize call.

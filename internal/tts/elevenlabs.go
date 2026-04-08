@@ -11,6 +11,11 @@ import (
 	"time"
 )
 
+// defaultElevenLabsModelID is used when no model is specified per
+// provider instance. Multilingual v2 supports a wide range of
+// languages including Chinese.
+const defaultElevenLabsModelID = "eleven_multilingual_v2"
+
 // ElevenLabs implements Synthesizer against the ElevenLabs HTTP API.
 // The base URL should be the host root (e.g. https://api.elevenlabs.io);
 // the client appends /v1/text-to-speech/{voice_id} for synthesis and
@@ -19,15 +24,27 @@ type ElevenLabs struct {
 	name    string
 	baseURL string
 	apiKey  string
+	modelID string
 	http    *http.Client
 }
 
-// NewElevenLabs constructs a Synthesizer.
+// NewElevenLabs constructs a Synthesizer. The two-arg form keeps
+// existing call sites working with the default model.
 func NewElevenLabs(name, baseURL, apiKey string) *ElevenLabs {
+	return NewElevenLabsWithModel(name, baseURL, apiKey, "")
+}
+
+// NewElevenLabsWithModel constructs a Synthesizer with an explicit
+// model_id. Pass "" to use the default (eleven_multilingual_v2).
+func NewElevenLabsWithModel(name, baseURL, apiKey, modelID string) *ElevenLabs {
+	if modelID == "" {
+		modelID = defaultElevenLabsModelID
+	}
 	return &ElevenLabs{
 		name:    name,
 		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
+		modelID: modelID,
 		http:    &http.Client{Timeout: 90 * time.Second},
 	}
 }
@@ -42,7 +59,7 @@ type elevenLabsSynthRequest struct {
 func (e *ElevenLabs) Synthesize(ctx context.Context, req SynthRequest) (SynthResponse, error) {
 	body := elevenLabsSynthRequest{
 		Text:    req.Text,
-		ModelID: "eleven_multilingual_v2",
+		ModelID: e.modelID,
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {

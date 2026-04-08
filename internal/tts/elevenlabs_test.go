@@ -40,7 +40,6 @@ func TestElevenLabs_Synthesize_Success(t *testing.T) {
 	resp, err := s.Synthesize(context.Background(), tts.SynthRequest{
 		Text:    "你好世界",
 		VoiceID: "Rachel123",
-		Speed:   1.0,
 	})
 	require.NoError(t, err)
 

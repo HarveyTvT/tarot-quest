@@ -33,8 +33,18 @@ type Message struct {
 	Content string
 }
 
-// ChatRequest is the input to Chat / ChatStream. Model is required;
-// Temperature defaults to 0.7 and MaxTokens to 2048 if zero.
+// ChatRequest is the input to Chat / ChatStream. Model is required.
+//
+// Temperature and MaxTokens use a "zero means default" convention:
+// passing 0 (the Go zero value) is interpreted as "use the provider
+// default" (currently Temperature=0.7, MaxTokens=2048). This means
+// callers cannot literally request Temperature=0 — pass a tiny value
+// like 0.0001 if you need near-deterministic output. P5+ persona
+// configs always pass explicit non-zero values, so this affects only
+// ad-hoc callers and reproducibility tests.
+//
+// TODO(post-MVP): consider switching to *float32 / *int pointer
+// fields if literal-zero support is needed.
 type ChatRequest struct {
 	Model       string
 	Messages    []Message
