@@ -105,3 +105,78 @@ func TestOpenAICompat_Chat_AppliesDefaults(t *testing.T) {
 	require.Equal(t, float64(0.7), body["temperature"])
 	require.Equal(t, float64(2048), body["max_tokens"])
 }
+
+func TestOpenAICompat_ChatStream_Success(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		require.Equal(t, true, body["stream"])
+
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+
+		flusher, ok := w.(http.Flusher)
+		require.True(t, ok)
+
+		writeSSE := func(payload string) {
+			_, _ = w.Write([]byte("data: " + payload + "\n\n"))
+			flusher.Flush()
+		}
+
+		writeSSE(`{"choices":[{"index":0,"delta":{"content":"你"}}]}`)
+		writeSSE(`{"choices":[{"index":0,"delta":{"content":"抽到了"}}]}`)
+		writeSSE(`{"choices":[{"index":0,"delta":{"content":"愚者"}}]}`)
+		writeSSE(`{"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":12,"completion_tokens":3,"total_tokens":15}}`)
+		writeSSE(`[DONE]`)
+	}))
+	defer srv.Close()
+
+	p := llm.NewOpenAICompat("test", srv.URL, "k")
+
+	ch, err := p.ChatStream(context.Background(), llm.ChatRequest{
+		Model:    "gpt-4o",
+		Messages: []llm.Message{{Role: llm.RoleUser, Content: "抽一张牌"}},
+	})
+	require.NoError(t, err)
+
+	var collected []string
+	var finishReason string
+	var promptTokens, completionTokens int
+	for chunk := range ch {
+		require.NoError(t, chunk.Err)
+		if chunk.Delta != "" {
+			collected = append(collected, chunk.Delta)
+		}
+		if chunk.FinishReason != "" {
+			finishReason = chunk.FinishReason
+		}
+		if chunk.PromptTokens > 0 {
+			promptTokens = chunk.PromptTokens
+		}
+		if chunk.CompletionTokens > 0 {
+			completionTokens = chunk.CompletionTokens
+		}
+	}
+
+	require.Equal(t, []string{"你", "抽到了", "愚者"}, collected)
+	require.Equal(t, "stop", finishReason)
+	require.Equal(t, 12, promptTokens)
+	require.Equal(t, 3, completionTokens)
+}
+
+func TestOpenAICompat_ChatStream_HTTPError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`upstream error`))
+	}))
+	defer srv.Close()
+
+	p := llm.NewOpenAICompat("test", srv.URL, "k")
+	_, err := p.ChatStream(context.Background(), llm.ChatRequest{
+		Model:    "m",
+		Messages: []llm.Message{{Role: llm.RoleUser, Content: "hi"}},
+	})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "500")
+}

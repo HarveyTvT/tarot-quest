@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -133,7 +134,98 @@ func buildOpenAIRequest(req ChatRequest, stream bool) openAIRequest {
 	}
 }
 
-// ChatStream is implemented in Task 4.
+// ChatStream issues a streaming /chat/completions request. It returns
+// a channel of ChatChunk; the producer goroutine reads SSE lines from
+// the response body and emits one chunk per delta. The final chunk
+// carries the finish reason and (if the upstream provided them) token
+// counts. The channel is closed when the stream ends.
 func (p *OpenAICompat) ChatStream(ctx context.Context, req ChatRequest) (<-chan ChatChunk, error) {
-	return nil, fmt.Errorf("ChatStream not implemented yet")
+	body := buildOpenAIRequest(req, true)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.baseURL+"/chat/completions", bytes.NewReader(raw))
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	httpReq.Header.Set("Authorization", "Bearer "+p.apiKey)
+	httpReq.Header.Set("Accept", "text/event-stream")
+
+	// Streaming requests must NOT use the timeout-bound client.
+	streamClient := &http.Client{}
+	resp, err := streamClient.Do(httpReq)
+	if err != nil {
+		return nil, fmt.Errorf("http call: %w", err)
+	}
+
+	if resp.StatusCode >= 400 {
+		respBody, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		return nil, fmt.Errorf("openai_compat stream returned %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	out := make(chan ChatChunk, 16)
+	go p.consumeStream(resp.Body, out)
+	return out, nil
+}
+
+// consumeStream reads SSE lines from body, parses each `data:` payload
+// as a JSON chunk, and forwards them to out. Closes out when done.
+// Body is closed by this goroutine.
+func (p *OpenAICompat) consumeStream(body io.ReadCloser, out chan<- ChatChunk) {
+	defer body.Close()
+	defer close(out)
+
+	type streamDelta struct {
+		Content string `json:"content"`
+	}
+	type streamChoice struct {
+		Index        int         `json:"index"`
+		Delta        streamDelta `json:"delta"`
+		FinishReason string      `json:"finish_reason"`
+	}
+	type streamPayload struct {
+		Choices []streamChoice `json:"choices"`
+		Usage   *openAIUsage   `json:"usage"`
+	}
+
+	scanner := bufio.NewScanner(body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		if line == "" || !strings.HasPrefix(line, "data:") {
+			continue
+		}
+		payload := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
+		if payload == "[DONE]" {
+			return
+		}
+
+		var parsed streamPayload
+		if err := json.Unmarshal([]byte(payload), &parsed); err != nil {
+			out <- ChatChunk{Err: fmt.Errorf("parse stream chunk: %w", err)}
+			return
+		}
+		if len(parsed.Choices) == 0 {
+			continue
+		}
+
+		chunk := ChatChunk{
+			Delta:        parsed.Choices[0].Delta.Content,
+			FinishReason: parsed.Choices[0].FinishReason,
+		}
+		if parsed.Usage != nil {
+			chunk.PromptTokens = parsed.Usage.PromptTokens
+			chunk.CompletionTokens = parsed.Usage.CompletionTokens
+		}
+		out <- chunk
+	}
+
+	if err := scanner.Err(); err != nil {
+		out <- ChatChunk{Err: fmt.Errorf("scan stream: %w", err)}
+	}
 }
