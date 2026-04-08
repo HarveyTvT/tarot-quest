@@ -11,17 +11,30 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 
 	tarotv1 "github.com/harveytvt/tarot-quest/gen/go/tarot/v1"
+	"github.com/harveytvt/tarot-quest/internal/llm"
+	"github.com/harveytvt/tarot-quest/internal/storage"
+	"github.com/harveytvt/tarot-quest/internal/tts"
 )
 
-// Options configures the server.
+// Options configures the server. The Registries are constructed in
+// main.go from configuration and passed in here so the server can
+// hand them to business services in subsequent phases.
 type Options struct {
 	Version string
+
+	LLM     *llm.Registry
+	TTS     *tts.Registry
+	Storage storage.Storage
 }
 
 // Server holds the assembled handler. New() returns a ready instance;
 // callers wrap Handler() in their own http.Server to control listening.
 type Server struct {
 	engine *gin.Engine
+
+	llmRegistry     *llm.Registry
+	ttsRegistry     *tts.Registry
+	storageInstance storage.Storage
 }
 
 // Handler returns the http.Handler for use with http.ListenAndServe or
@@ -57,7 +70,12 @@ func New(opts Options) (*Server, error) {
 	// section 4 ("业务接口约定").
 	engine.Any("/api/*path", gin.WrapH(gwMux))
 
-	return &Server{engine: engine}, nil
+	return &Server{
+		engine:          engine,
+		llmRegistry:     opts.LLM,
+		ttsRegistry:     opts.TTS,
+		storageInstance: opts.Storage,
+	}, nil
 }
 
 // buildGatewayMux registers each service implementation directly with

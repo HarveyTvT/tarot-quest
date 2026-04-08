@@ -17,7 +17,10 @@ import (
 
 	"github.com/harveytvt/tarot-quest/internal/config"
 	"github.com/harveytvt/tarot-quest/internal/db"
+	"github.com/harveytvt/tarot-quest/internal/llm"
 	"github.com/harveytvt/tarot-quest/internal/server"
+	"github.com/harveytvt/tarot-quest/internal/storage"
+	"github.com/harveytvt/tarot-quest/internal/tts"
 )
 
 // Version is the build version. Override at link time:
@@ -67,7 +70,30 @@ func run(configPath string) error {
 	}
 	slog.Info("migrations applied")
 
-	srv, err := server.New(server.Options{Version: Version})
+	llmRegistry, err := buildLLMRegistry(cfg)
+	if err != nil {
+		return fmt.Errorf("build llm registry: %w", err)
+	}
+	slog.Info("llm registry built", slog.Int("providers", len(cfg.LLM.Providers)))
+
+	ttsRegistry, err := buildTTSRegistry(cfg)
+	if err != nil {
+		return fmt.Errorf("build tts registry: %w", err)
+	}
+	slog.Info("tts registry built", slog.Int("providers", len(cfg.TTS.Providers)))
+
+	storageBackend, err := buildStorage(cfg)
+	if err != nil {
+		return fmt.Errorf("build storage: %w", err)
+	}
+	slog.Info("storage initialized")
+
+	srv, err := server.New(server.Options{
+		Version: Version,
+		LLM:     llmRegistry,
+		TTS:     ttsRegistry,
+		Storage: storageBackend,
+	})
 	if err != nil {
 		return err
 	}
@@ -102,4 +128,47 @@ func run(configPath string) error {
 	}
 	<-idleClosed
 	return nil
+}
+
+func buildLLMRegistry(cfg *config.Config) (*llm.Registry, error) {
+	cfgs := make([]llm.ProviderConfig, len(cfg.LLM.Providers))
+	for i, p := range cfg.LLM.Providers {
+		cfgs[i] = llm.ProviderConfig{
+			Name:    p.Name,
+			Kind:    p.Kind,
+			BaseURL: p.BaseURL,
+			APIKey:  p.APIKey,
+		}
+	}
+	return llm.BuildRegistry(cfgs)
+}
+
+func buildTTSRegistry(cfg *config.Config) (*tts.Registry, error) {
+	cfgs := make([]tts.ProviderConfig, len(cfg.TTS.Providers))
+	for i, p := range cfg.TTS.Providers {
+		cfgs[i] = tts.ProviderConfig{
+			Name:    p.Name,
+			Kind:    p.Kind,
+			BaseURL: p.BaseURL,
+			APIKey:  p.APIKey,
+		}
+	}
+	return tts.BuildRegistry(cfgs)
+}
+
+func buildStorage(cfg *config.Config) (storage.Storage, error) {
+	o := cfg.Storage.OSS
+	if o.Endpoint == "" {
+		return nil, fmt.Errorf("storage.oss.endpoint is required")
+	}
+	if o.Bucket == "" {
+		return nil, fmt.Errorf("storage.oss.bucket is required")
+	}
+	if o.AccessKeyID == "" {
+		return nil, fmt.Errorf("storage.oss.access_key_id_env must resolve to a non-empty value")
+	}
+	if o.AccessKeySecret == "" {
+		return nil, fmt.Errorf("storage.oss.access_key_secret_env must resolve to a non-empty value")
+	}
+	return storage.NewOSSStorage(o.Endpoint, o.Bucket, o.AccessKeyID, o.AccessKeySecret)
 }
