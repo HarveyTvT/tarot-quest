@@ -9,3 +9,30 @@ jwt:
   secret_env: TQ_JWT_SECRET
   access_ttl: 1h
   refresh_ttl: 720h
+
+storage:
+  oss:
+    endpoint: "oss-cn-hangzhou.aliyuncs.com"
+    bucket: "tarot-quest-dev"
+    access_key_id_env: TQ_OSS_AK_ID
+    access_key_secret_env: TQ_OSS_AK_SECRET
+    presign_ttl: 1h
+
+llm:
+  providers:
+    - name: openrouter-default
+      kind: openai_compatible
+      base_url: "https://openrouter.ai/api/v1"
+      api_key_env: TQ_OPENROUTER_KEY
+    - name: siliconflow-default
+      kind: openai_compatible
+      base_url: "https://api.siliconflow.cn/v1"
+      api_key_env: TQ_SILICONFLOW_KEY
+
+tts:
+  providers:
+    - name: elevenlabs-main
+      kind: elevenlabs
+      api_key_env: TQ_ELEVENLABS_KEY
+    - name: edge-tts-default
+      kind: edge_tts

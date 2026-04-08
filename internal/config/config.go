@@ -16,9 +16,12 @@ import (
 // Config is the root configuration object. New top-level sections will
 // be added in later phases (storage, sms, wechat, payment, llm, tts).
 type Config struct {
-	Server ServerConfig `yaml:"server"`
-	DB     DBConfig     `yaml:"db"`
-	JWT    JWTConfig    `yaml:"jwt"`
+	Server  ServerConfig  `yaml:"server"`
+	DB      DBConfig      `yaml:"db"`
+	JWT     JWTConfig     `yaml:"jwt"`
+	Storage StorageConfig `yaml:"storage"`
+	LLM     LLMConfig     `yaml:"llm"`
+	TTS     TTSConfig     `yaml:"tts"`
 }
 
 type ServerConfig struct {
@@ -40,6 +43,44 @@ type JWTConfig struct {
 	// time.Duration. Update the test to assert the parsed values.
 	AccessTTL  string `yaml:"access_ttl"`
 	RefreshTTL string `yaml:"refresh_ttl"`
+}
+
+type StorageConfig struct {
+	OSS OSSConfig `yaml:"oss"`
+}
+
+type OSSConfig struct {
+	Endpoint           string `yaml:"endpoint"`
+	Bucket             string `yaml:"bucket"`
+	AccessKeyIDEnv     string `yaml:"access_key_id_env"`
+	AccessKeyID        string `yaml:"-"`
+	AccessKeySecretEnv string `yaml:"access_key_secret_env"`
+	AccessKeySecret    string `yaml:"-"`
+	PresignTTL         string `yaml:"presign_ttl"`
+}
+
+type LLMConfig struct {
+	Providers []LLMProviderConfig `yaml:"providers"`
+}
+
+type LLMProviderConfig struct {
+	Name      string `yaml:"name"`
+	Kind      string `yaml:"kind"`
+	BaseURL   string `yaml:"base_url"`
+	APIKeyEnv string `yaml:"api_key_env"`
+	APIKey    string `yaml:"-"`
+}
+
+type TTSConfig struct {
+	Providers []TTSProviderConfig `yaml:"providers"`
+}
+
+type TTSProviderConfig struct {
+	Name      string `yaml:"name"`
+	Kind      string `yaml:"kind"`
+	BaseURL   string `yaml:"base_url"`
+	APIKeyEnv string `yaml:"api_key_env"`
+	APIKey    string `yaml:"-"`
 }
 
 // LoadFromFile reads YAML from path, decodes it into a Config, and
@@ -68,5 +109,45 @@ func resolveEnv(cfg *Config) error {
 		}
 		cfg.JWT.Secret = v
 	}
+
+	if cfg.Storage.OSS.AccessKeyIDEnv != "" {
+		v, ok := os.LookupEnv(cfg.Storage.OSS.AccessKeyIDEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by storage.oss.access_key_id_env is not set", cfg.Storage.OSS.AccessKeyIDEnv)
+		}
+		cfg.Storage.OSS.AccessKeyID = v
+	}
+	if cfg.Storage.OSS.AccessKeySecretEnv != "" {
+		v, ok := os.LookupEnv(cfg.Storage.OSS.AccessKeySecretEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by storage.oss.access_key_secret_env is not set", cfg.Storage.OSS.AccessKeySecretEnv)
+		}
+		cfg.Storage.OSS.AccessKeySecret = v
+	}
+
+	for i := range cfg.LLM.Providers {
+		p := &cfg.LLM.Providers[i]
+		if p.APIKeyEnv == "" {
+			continue
+		}
+		v, ok := os.LookupEnv(p.APIKeyEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by llm.providers[%s].api_key_env is not set", p.APIKeyEnv, p.Name)
+		}
+		p.APIKey = v
+	}
+
+	for i := range cfg.TTS.Providers {
+		p := &cfg.TTS.Providers[i]
+		if p.APIKeyEnv == "" {
+			continue
+		}
+		v, ok := os.LookupEnv(p.APIKeyEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by tts.providers[%s].api_key_env is not set", p.APIKeyEnv, p.Name)
+		}
+		p.APIKey = v
+	}
+
 	return nil
 }

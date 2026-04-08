@@ -24,6 +24,9 @@ services:
     environment:
       # Dev-only secret — replace with a real secret in production
       TQ_JWT_SECRET: devsecret
+      TQ_OSS_AK_ID: "dev-ak-id"
+      TQ_OSS_AK_SECRET: "dev-ak-secret"
+      TQ_OPENROUTER_KEY: "dev-or-key"
     ports:
       - "8080:8080"
     restart: unless-stopped
