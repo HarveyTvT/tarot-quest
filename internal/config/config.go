@@ -9,6 +9,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -37,12 +38,10 @@ type JWTConfig struct {
 	SecretEnv string `yaml:"secret_env"`
 	Secret    string `yaml:"-"`
 
-	// TODO(P3): These are stored as strings in P1 because no consumer
-	// exists yet. P3 (auth) should parse them with time.ParseDuration
-	// and validate at boot, then change these field types to
-	// time.Duration. Update the test to assert the parsed values.
-	AccessTTL  string `yaml:"access_ttl"`
-	RefreshTTL string `yaml:"refresh_ttl"`
+	AccessTTLRaw  string        `yaml:"access_ttl"`
+	AccessTTL     time.Duration `yaml:"-"`
+	RefreshTTLRaw string        `yaml:"refresh_ttl"`
+	RefreshTTL    time.Duration `yaml:"-"`
 }
 
 type StorageConfig struct {
@@ -98,6 +97,9 @@ func LoadFromFile(path string) (*Config, error) {
 	if err := resolveEnv(&cfg); err != nil {
 		return nil, err
 	}
+	if err := parseJWTDurations(&cfg); err != nil {
+		return nil, err
+	}
 	return &cfg, nil
 }
 
@@ -149,5 +151,18 @@ func resolveEnv(cfg *Config) error {
 		p.APIKey = v
 	}
 
+	return nil
+}
+
+func parseJWTDurations(cfg *Config) error {
+	var err error
+	cfg.JWT.AccessTTL, err = time.ParseDuration(cfg.JWT.AccessTTLRaw)
+	if err != nil {
+		return fmt.Errorf("parse jwt.access_ttl %q: %w", cfg.JWT.AccessTTLRaw, err)
+	}
+	cfg.JWT.RefreshTTL, err = time.ParseDuration(cfg.JWT.RefreshTTLRaw)
+	if err != nil {
+		return fmt.Errorf("parse jwt.refresh_ttl %q: %w", cfg.JWT.RefreshTTLRaw, err)
+	}
 	return nil
 }

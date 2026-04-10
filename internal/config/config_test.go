@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -32,8 +33,8 @@ jwt:
 	require.Equal(t, ":9090", cfg.Server.Addr)
 	require.Equal(t, "user:pass@tcp(localhost:3306)/tarot", cfg.DB.DSN)
 	require.Equal(t, "supersecret", cfg.JWT.Secret)
-	require.Equal(t, "1h", cfg.JWT.AccessTTL)
-	require.Equal(t, "720h", cfg.JWT.RefreshTTL)
+	require.Equal(t, 1*time.Hour, cfg.JWT.AccessTTL)
+	require.Equal(t, 720*time.Hour, cfg.JWT.RefreshTTL)
 }
 
 func TestLoadFromFile_MissingEnvVar(t *testing.T) {
@@ -158,4 +159,50 @@ llm:
 	_, err := config.LoadFromFile(path)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "TQ_DEFINITELY_NOT_SET_LLM")
+}
+
+func TestJWTConfigDurations(t *testing.T) {
+	yaml := `
+server:
+  addr: ":8080"
+  base_url: "http://localhost:8080"
+db:
+  dsn: "user:pass@tcp(localhost:3306)/db?parseTime=true"
+jwt:
+  secret_env: TEST_JWT_SECRET
+  access_ttl: 1h
+  refresh_ttl: 720h
+`
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(yaml), 0o644))
+	t.Setenv("TEST_JWT_SECRET", "test-secret-32-bytes-long-xxxxx")
+
+	cfg, err := config.LoadFromFile(path)
+	require.NoError(t, err)
+
+	require.Equal(t, 1*time.Hour, cfg.JWT.AccessTTL)
+	require.Equal(t, 720*time.Hour, cfg.JWT.RefreshTTL)
+}
+
+func TestJWTConfigInvalidDuration(t *testing.T) {
+	yaml := `
+server:
+  addr: ":8080"
+  base_url: "http://localhost:8080"
+db:
+  dsn: "user:pass@tcp(localhost:3306)/db?parseTime=true"
+jwt:
+  secret_env: TEST_JWT_SECRET
+  access_ttl: "not-a-duration"
+  refresh_ttl: 720h
+`
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(yaml), 0o644))
+	t.Setenv("TEST_JWT_SECRET", "test-secret-32-bytes-long-xxxxx")
+
+	_, err := config.LoadFromFile(path)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "access_ttl")
 }
