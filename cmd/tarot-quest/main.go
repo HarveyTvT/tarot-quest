@@ -18,7 +18,9 @@ import (
 	"github.com/harveytvt/tarot-quest/internal/auth"
 	"github.com/harveytvt/tarot-quest/internal/config"
 	"github.com/harveytvt/tarot-quest/internal/db"
+	"github.com/harveytvt/tarot-quest/internal/deck"
 	"github.com/harveytvt/tarot-quest/internal/llm"
+	"github.com/harveytvt/tarot-quest/internal/persona"
 	"github.com/harveytvt/tarot-quest/internal/server"
 	"github.com/harveytvt/tarot-quest/internal/sms"
 	"github.com/harveytvt/tarot-quest/internal/storage"
@@ -100,13 +102,19 @@ func run(configPath string) error {
 	authSvc := auth.NewService(authRepo, jwtMgr, smsProvider, wechatProvider, cfg.JWT.RefreshTTL)
 	slog.Info("auth service initialized")
 
+	personaRepo := persona.NewRepo(bunDB)
+	deckRepo := deck.NewRepo(bunDB)
+	slog.Info("persona and deck repos initialized")
+
 	srv, err := server.New(server.Options{
-		Version:    Version,
-		LLM:        llmRegistry,
-		TTS:        ttsRegistry,
-		Storage:    storageBackend,
-		Auth:       authSvc,
-		JWTManager: jwtMgr,
+		Version:     Version,
+		LLM:         llmRegistry,
+		TTS:         ttsRegistry,
+		Storage:     storageBackend,
+		Auth:        authSvc,
+		JWTManager:  jwtMgr,
+		PersonaRepo: personaRepo,
+		DeckRepo:    deckRepo,
 	})
 	if err != nil {
 		return err

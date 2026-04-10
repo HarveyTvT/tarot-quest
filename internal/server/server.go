@@ -12,7 +12,9 @@ import (
 
 	tarotv1 "github.com/harveytvt/tarot-quest/gen/go/tarot/v1"
 	"github.com/harveytvt/tarot-quest/internal/auth"
+	"github.com/harveytvt/tarot-quest/internal/deck"
 	"github.com/harveytvt/tarot-quest/internal/llm"
+	"github.com/harveytvt/tarot-quest/internal/persona"
 	"github.com/harveytvt/tarot-quest/internal/storage"
 	"github.com/harveytvt/tarot-quest/internal/tts"
 )
@@ -29,6 +31,9 @@ type Options struct {
 
 	Auth       *auth.Service
 	JWTManager *auth.JWTManager
+
+	PersonaRepo *persona.Repo
+	DeckRepo    *deck.Repo
 }
 
 // Server holds the assembled handler. New() returns a ready instance;
@@ -58,7 +63,7 @@ func New(opts Options) (*Server, error) {
 		engine.Use(JWTMiddleware(opts.JWTManager))
 	}
 
-	gwMux, err := buildGatewayMux(opts.Version, opts.Auth)
+	gwMux, err := buildGatewayMux(opts)
 	if err != nil {
 		return nil, err
 	}
@@ -91,22 +96,46 @@ func New(opts Options) (*Server, error) {
 // This is the in-process registration mode supported by grpc-gateway:
 // requests are dispatched to the Go method without serializing through
 // a gRPC client connection.
-func buildGatewayMux(version string, authSvc *auth.Service) (*runtime.ServeMux, error) {
+func buildGatewayMux(opts Options) (*runtime.ServeMux, error) {
 	mux := runtime.NewServeMux()
 
 	if err := tarotv1.RegisterHealthServiceHandlerServer(
 		context.Background(),
 		mux,
-		newHealthService(version),
+		newHealthService(opts.Version),
 	); err != nil {
 		return nil, fmt.Errorf("register health gateway: %w", err)
 	}
 
-	if authSvc != nil {
+	if opts.Auth != nil {
 		if err := tarotv1.RegisterAuthServiceHandlerServer(
-			context.Background(), mux, newAuthHandler(authSvc),
+			context.Background(), mux, newAuthHandler(opts.Auth),
 		); err != nil {
 			return nil, fmt.Errorf("register auth gateway: %w", err)
+		}
+	}
+
+	if opts.PersonaRepo != nil {
+		if err := tarotv1.RegisterPersonaServiceHandlerServer(
+			context.Background(), mux, newPersonaHandler(opts.PersonaRepo),
+		); err != nil {
+			return nil, fmt.Errorf("register persona gateway: %w", err)
+		}
+	}
+
+	if opts.DeckRepo != nil {
+		if err := tarotv1.RegisterDeckServiceHandlerServer(
+			context.Background(), mux, newDeckHandler(opts.DeckRepo),
+		); err != nil {
+			return nil, fmt.Errorf("register deck gateway: %w", err)
+		}
+	}
+
+	if opts.PersonaRepo != nil && opts.DeckRepo != nil && opts.LLM != nil && opts.TTS != nil {
+		if err := tarotv1.RegisterAdminServiceHandlerServer(
+			context.Background(), mux, newAdminHandler(opts.PersonaRepo, opts.DeckRepo, opts.LLM, opts.TTS),
+		); err != nil {
+			return nil, fmt.Errorf("register admin gateway: %w", err)
 		}
 	}
 
