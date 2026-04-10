@@ -1,15 +1,24 @@
 {
   "swagger": "2.0",
   "info": {
-    "title": "tarot/v1/auth.proto",
+    "title": "tarot/v1/deck.proto",
     "version": "version not set"
   },
   "tags": [
+    {
+      "name": "DeckService"
+    },
+    {
+      "name": "AdminService"
+    },
     {
       "name": "AuthService"
     },
     {
       "name": "HealthService"
+    },
+    {
+      "name": "PersonaService"
     }
   ],
   "consumes": [
@@ -19,6 +28,464 @@
     "application/json"
   ],
   "paths": {
+    "/api/v1/admin/cards/{id}": {
+      "put": {
+        "summary": "Cards",
+        "operationId": "AdminService_AdminUpdateCard",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CardInfo"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdminServiceAdminUpdateCardBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/decks": {
+      "get": {
+        "summary": "Decks",
+        "operationId": "AdminService_AdminListDecks",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AdminListDecksResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AdminService"
+        ]
+      },
+      "post": {
+        "operationId": "AdminService_AdminCreateDeck",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeckSummary"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AdminCreateDeckRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/decks/{id}": {
+      "put": {
+        "operationId": "AdminService_AdminUpdateDeck",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeckSummary"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdminServiceAdminUpdateDeckBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/llm/providers": {
+      "get": {
+        "summary": "Config introspection",
+        "operationId": "AdminService_ListLLMProviders",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListLLMProvidersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/personas": {
+      "get": {
+        "summary": "Personas",
+        "operationId": "AdminService_AdminListPersonas",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AdminListPersonasResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AdminService"
+        ]
+      },
+      "post": {
+        "operationId": "AdminService_AdminCreatePersona",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PersonaFull"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AdminCreatePersonaRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/personas/{id}": {
+      "delete": {
+        "operationId": "AdminService_AdminDeletePersona",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AdminDeletePersonaResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      },
+      "put": {
+        "operationId": "AdminService_AdminUpdatePersona",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PersonaFull"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdminServiceAdminUpdatePersonaBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/personas/{id}/publish": {
+      "post": {
+        "operationId": "AdminService_AdminPublishPersona",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PersonaFull"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdminServiceAdminPublishPersonaBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/spreads": {
+      "get": {
+        "summary": "Spreads",
+        "operationId": "AdminService_AdminListSpreads",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AdminListSpreadsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AdminService"
+        ]
+      },
+      "post": {
+        "operationId": "AdminService_AdminCreateSpread",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SpreadInfo"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1AdminCreateSpreadRequest"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/spreads/{id}": {
+      "delete": {
+        "operationId": "AdminService_AdminDeleteSpread",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1AdminDeleteSpreadResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      },
+      "put": {
+        "operationId": "AdminService_AdminUpdateSpread",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1SpreadInfo"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/AdminServiceAdminUpdateSpreadBody"
+            }
+          }
+        ],
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
+    "/api/v1/admin/tts/providers": {
+      "get": {
+        "operationId": "AdminService_ListTTSProviders",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListTTSProvidersResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "AdminService"
+        ]
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "operationId": "AuthService_Logout",
@@ -263,6 +730,58 @@
         ]
       }
     },
+    "/api/v1/decks": {
+      "get": {
+        "operationId": "DeckService_ListDecks",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListDecksResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "DeckService"
+        ]
+      }
+    },
+    "/api/v1/decks/{slug}": {
+      "get": {
+        "operationId": "DeckService_GetDeck",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeckDetail"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DeckService"
+        ]
+      }
+    },
     "/api/v1/health/check": {
       "get": {
         "summary": "Check returns OK if the server is alive.",
@@ -285,9 +804,217 @@
           "HealthService"
         ]
       }
+    },
+    "/api/v1/personas": {
+      "get": {
+        "operationId": "PersonaService_ListPersonas",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPersonasResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "PersonaService"
+        ]
+      }
+    },
+    "/api/v1/personas/{slug}": {
+      "get": {
+        "operationId": "PersonaService_GetPersona",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PersonaPublic"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PersonaService"
+        ]
+      }
+    },
+    "/api/v1/spreads": {
+      "get": {
+        "operationId": "DeckService_ListSpreads",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListSpreadsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "tags": [
+          "DeckService"
+        ]
+      }
     }
   },
   "definitions": {
+    "AdminServiceAdminPublishPersonaBody": {
+      "type": "object",
+      "properties": {
+        "published": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AdminServiceAdminUpdateCardBody": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": "string"
+        },
+        "keywordsUpright": {
+          "type": "string"
+        },
+        "keywordsReversed": {
+          "type": "string"
+        },
+        "meaningUpright": {
+          "type": "string"
+        },
+        "meaningReversed": {
+          "type": "string"
+        }
+      }
+    },
+    "AdminServiceAdminUpdateDeckBody": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "coverUrl": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AdminServiceAdminUpdatePersonaBody": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "systemPrompt": {
+          "type": "string"
+        },
+        "llmProviderName": {
+          "type": "string"
+        },
+        "llmModel": {
+          "type": "string"
+        },
+        "llmTemperature": {
+          "type": "number",
+          "format": "double"
+        },
+        "llmMaxTokens": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "ttsProviderName": {
+          "type": "string"
+        },
+        "ttsVoiceId": {
+          "type": "string"
+        },
+        "ttsSpeed": {
+          "type": "number",
+          "format": "double"
+        },
+        "defaultDeckId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "AdminServiceAdminUpdateSpreadBody": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "cardCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
     "protobufAny": {
       "type": "object",
       "properties": {
@@ -316,6 +1043,191 @@
         }
       }
     },
+    "v1AdminCreateDeckRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "coverUrl": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1AdminCreatePersonaRequest": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "systemPrompt": {
+          "type": "string"
+        },
+        "llmProviderName": {
+          "type": "string"
+        },
+        "llmModel": {
+          "type": "string"
+        },
+        "llmTemperature": {
+          "type": "number",
+          "format": "double"
+        },
+        "llmMaxTokens": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "ttsProviderName": {
+          "type": "string"
+        },
+        "ttsVoiceId": {
+          "type": "string"
+        },
+        "ttsSpeed": {
+          "type": "number",
+          "format": "double"
+        },
+        "defaultDeckId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "v1AdminCreateSpreadRequest": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "cardCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
+    },
+    "v1AdminDeletePersonaResponse": {
+      "type": "object"
+    },
+    "v1AdminDeleteSpreadResponse": {
+      "type": "object"
+    },
+    "v1AdminListDecksResponse": {
+      "type": "object",
+      "properties": {
+        "decks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DeckSummary"
+          }
+        }
+      }
+    },
+    "v1AdminListPersonasResponse": {
+      "type": "object",
+      "properties": {
+        "personas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PersonaFull"
+          }
+        }
+      }
+    },
+    "v1AdminListSpreadsResponse": {
+      "type": "object",
+      "properties": {
+        "spreads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SpreadInfo"
+          }
+        }
+      }
+    },
+    "v1CardInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cardNumber": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "arcana": {
+          "type": "string"
+        },
+        "suit": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "imageUrl": {
+          "type": "string"
+        },
+        "keywordsUpright": {
+          "type": "string"
+        },
+        "keywordsReversed": {
+          "type": "string"
+        },
+        "meaningUpright": {
+          "type": "string"
+        },
+        "meaningReversed": {
+          "type": "string"
+        }
+      }
+    },
     "v1CheckResponse": {
       "type": "object",
       "properties": {
@@ -326,6 +1238,119 @@
         "version": {
           "type": "string",
           "title": "build version"
+        }
+      }
+    },
+    "v1DeckDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "coverUrl": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1CardInfo"
+          }
+        }
+      }
+    },
+    "v1DeckSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "coverUrl": {
+          "type": "string"
+        },
+        "isDefault": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1ListDecksResponse": {
+      "type": "object",
+      "properties": {
+        "decks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DeckSummary"
+          }
+        }
+      }
+    },
+    "v1ListLLMProvidersResponse": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "v1ListPersonasResponse": {
+      "type": "object",
+      "properties": {
+        "personas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PersonaPublic"
+          }
+        }
+      }
+    },
+    "v1ListSpreadsResponse": {
+      "type": "object",
+      "properties": {
+        "spreads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SpreadInfo"
+          }
+        }
+      }
+    },
+    "v1ListTTSProvidersResponse": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -365,6 +1390,103 @@
     "v1LogoutResponse": {
       "type": "object"
     },
+    "v1PersonaFull": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "systemPrompt": {
+          "type": "string"
+        },
+        "llmProviderName": {
+          "type": "string"
+        },
+        "llmModel": {
+          "type": "string"
+        },
+        "llmTemperature": {
+          "type": "number",
+          "format": "double"
+        },
+        "llmMaxTokens": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "ttsProviderName": {
+          "type": "string"
+        },
+        "ttsVoiceId": {
+          "type": "string"
+        },
+        "ttsSpeed": {
+          "type": "number",
+          "format": "double"
+        },
+        "defaultDeckId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "isPublished": {
+          "type": "boolean"
+        }
+      },
+      "title": "PersonaFull (admin view with all fields)"
+    },
+    "v1PersonaPublic": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "avatarUrl": {
+          "type": "string"
+        },
+        "tagline": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "defaultDeckId": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
     "v1RefreshTokenRequest": {
       "type": "object",
       "properties": {
@@ -383,6 +1505,35 @@
     },
     "v1SendSmsCodeResponse": {
       "type": "object"
+    },
+    "v1SpreadInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "cardCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "string"
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
     },
     "v1UserProfile": {
       "type": "object",

@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package tarot.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/harveytvt/tarot-quest/gen/go/tarot/v1;tarotv1";
+
+service DeckService {
+  rpc ListDecks(ListDecksRequest) returns (ListDecksResponse) {
+    option (google.api.http) = { get: "/api/v1/decks" };
+  }
+  rpc GetDeck(GetDeckRequest) returns (DeckDetail) {
+    option (google.api.http) = { get: "/api/v1/decks/{slug}" };
+  }
+  rpc ListSpreads(ListSpreadsRequest) returns (ListSpreadsResponse) {
+    option (google.api.http) = { get: "/api/v1/spreads" };
+  }
+}
+
+message ListDecksRequest {}
+message ListDecksResponse { repeated DeckSummary decks = 1; }
+
+message DeckSummary {
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  string cover_url = 5;
+  bool is_default = 6;
+}
+
+message GetDeckRequest { string slug = 1; }
+
+message DeckDetail {
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  string cover_url = 5;
+  bool is_default = 6;
+  repeated CardInfo cards = 7;
+}
+
+message CardInfo {
+  int64 id = 1;
+  int32 card_number = 2;
+  string arcana = 3;
+  string suit = 4;
+  string rank = 5;
+  string name = 6;
+  string image_url = 7;
+  string keywords_upright = 8;
+  string keywords_reversed = 9;
+  string meaning_upright = 10;
+  string meaning_reversed = 11;
+}
+
+message ListSpreadsRequest {}
+message ListSpreadsResponse { repeated SpreadInfo spreads = 1; }
+
+message SpreadInfo {
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  int32 card_count = 4;
+  string tier = 5;
+  string positions = 6;
+  int32 sort_order = 7;
+}
