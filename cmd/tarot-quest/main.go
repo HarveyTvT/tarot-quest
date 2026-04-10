@@ -21,6 +21,7 @@ import (
 	"github.com/harveytvt/tarot-quest/internal/deck"
 	"github.com/harveytvt/tarot-quest/internal/llm"
 	"github.com/harveytvt/tarot-quest/internal/persona"
+	"github.com/harveytvt/tarot-quest/internal/reading"
 	"github.com/harveytvt/tarot-quest/internal/server"
 	"github.com/harveytvt/tarot-quest/internal/sms"
 	"github.com/harveytvt/tarot-quest/internal/storage"
@@ -106,6 +107,10 @@ func run(configPath string) error {
 	deckRepo := deck.NewRepo(bunDB)
 	slog.Info("persona and deck repos initialized")
 
+	readingRepo := reading.NewRepo(bunDB)
+	readingSvc := reading.NewService(readingRepo, personaRepo, deckRepo, llmRegistry, ttsRegistry, storageBackend)
+	slog.Info("reading service initialized")
+
 	srv, err := server.New(server.Options{
 		Version:     Version,
 		LLM:         llmRegistry,
@@ -115,6 +120,7 @@ func run(configPath string) error {
 		JWTManager:  jwtMgr,
 		PersonaRepo: personaRepo,
 		DeckRepo:    deckRepo,
+		ReadingSvc:  readingSvc,
 	})
 	if err != nil {
 		return err

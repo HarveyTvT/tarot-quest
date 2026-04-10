@@ -15,6 +15,7 @@ import (
 	"github.com/harveytvt/tarot-quest/internal/deck"
 	"github.com/harveytvt/tarot-quest/internal/llm"
 	"github.com/harveytvt/tarot-quest/internal/persona"
+	"github.com/harveytvt/tarot-quest/internal/reading"
 	"github.com/harveytvt/tarot-quest/internal/storage"
 	"github.com/harveytvt/tarot-quest/internal/tts"
 )
@@ -34,6 +35,7 @@ type Options struct {
 
 	PersonaRepo *persona.Repo
 	DeckRepo    *deck.Repo
+	ReadingSvc  *reading.Service
 }
 
 // Server holds the assembled handler. New() returns a ready instance;
@@ -136,6 +138,14 @@ func buildGatewayMux(opts Options) (*runtime.ServeMux, error) {
 			context.Background(), mux, newAdminHandler(opts.PersonaRepo, opts.DeckRepo, opts.LLM, opts.TTS),
 		); err != nil {
 			return nil, fmt.Errorf("register admin gateway: %w", err)
+		}
+	}
+
+	if opts.ReadingSvc != nil {
+		if err := tarotv1.RegisterReadingServiceHandlerServer(
+			context.Background(), mux, newReadingHandler(opts.ReadingSvc),
+		); err != nil {
+			return nil, fmt.Errorf("register reading gateway: %w", err)
 		}
 	}
 
