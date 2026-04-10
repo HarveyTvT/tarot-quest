@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package tarot.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/harveytvt/tarot-quest/gen/go/tarot/v1;tarotv1";
+
+service AuthService {
+  rpc SendSmsCode(SendSmsCodeRequest) returns (SendSmsCodeResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/sms/send"
+      body: "*"
+    };
+  }
+
+  rpc LoginBySms(LoginBySmsRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/sms/login"
+      body: "*"
+    };
+  }
+
+  rpc WechatQrCreate(WechatQrCreateRequest) returns (WechatQrCreateResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/wechat/qr"
+      body: "*"
+    };
+  }
+
+  rpc WechatQrPoll(WechatQrPollRequest) returns (WechatQrPollResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/auth/wechat/qr/{scene}"
+    };
+  }
+
+  rpc WechatCallback(WechatCallbackRequest) returns (WechatCallbackResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/wechat/callback"
+      body: "*"
+    };
+  }
+
+  rpc RefreshToken(RefreshTokenRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/refresh"
+      body: "*"
+    };
+  }
+
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/logout"
+      body: "*"
+    };
+  }
+
+  rpc Me(MeRequest) returns (UserProfile) {
+    option (google.api.http) = {
+      get: "/api/v1/auth/me"
+    };
+  }
+}
+
+// --- Requests ---
+
+message SendSmsCodeRequest {
+  string phone = 1;
+}
+
+message SendSmsCodeResponse {}
+
+message LoginBySmsRequest {
+  string phone = 1;
+  string code = 2;
+}
+
+message WechatQrCreateRequest {}
+
+message WechatQrCreateResponse {
+  string scene = 1;
+  string qr_url = 2;
+}
+
+message WechatQrPollRequest {
+  string scene = 1;
+}
+
+message WechatQrPollResponse {
+  bool scanned = 1;
+  // Only set when scanned is true:
+  LoginResponse login = 2;
+}
+
+message WechatCallbackRequest {
+  string scene = 1;
+  string open_id = 2;
+}
+
+message WechatCallbackResponse {}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {}
+
+message MeRequest {}
+
+// --- Shared ---
+
+message LoginResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  UserProfile user = 3;
+}
+
+message UserProfile {
+  int64 id = 1;
+  string nickname = 2;
+  string avatar_url = 3;
+  string role = 4;
+  string tier = 5;
+  string paid_until = 6; // RFC 3339, empty if null
+  string phone = 7;      // masked, e.g. "138****8000"
+}
