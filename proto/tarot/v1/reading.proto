@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package tarot.v1;
+
+import "google/api/annotations.proto";
+import "tarot/v1/deck.proto";
+
+option go_package = "github.com/harveytvt/tarot-quest/gen/go/tarot/v1;tarotv1";
+
+service ReadingService {
+  rpc CreateReading(CreateReadingRequest) returns (CreateReadingResponse) {
+    option (google.api.http) = { post: "/api/v1/readings" body: "*" };
+  }
+
+  rpc StreamInterpretation(StreamInterpretationRequest) returns (stream InterpretationChunk) {
+    option (google.api.http) = { get: "/api/v1/readings/{reading_id}/interpretation/stream" };
+  }
+
+  rpc StreamFollowUp(StreamFollowUpRequest) returns (stream InterpretationChunk) {
+    option (google.api.http) = { post: "/api/v1/readings/{reading_id}/follow_up" body: "*" };
+  }
+
+  rpc GetReading(GetReadingRequest) returns (ReadingDetail) {
+    option (google.api.http) = { get: "/api/v1/readings/{reading_id}" };
+  }
+
+  rpc ListMyReadings(ListMyReadingsRequest) returns (ListMyReadingsResponse) {
+    option (google.api.http) = { get: "/api/v1/readings" };
+  }
+
+  rpc ClaimAnonymousReadings(ClaimAnonymousReadingsRequest) returns (ClaimAnonymousReadingsResponse) {
+    option (google.api.http) = { post: "/api/v1/readings/claim" body: "*" };
+  }
+
+  rpc CloseReading(CloseReadingRequest) returns (CloseReadingResponse) {
+    option (google.api.http) = { post: "/api/v1/readings/{reading_id}/close" body: "*" };
+  }
+
+  rpc RegenerateMessageAudio(RegenerateMessageAudioRequest) returns (RegenerateMessageAudioResponse) {
+    option (google.api.http) = { post: "/api/v1/readings/{reading_id}/messages/{message_id}/audio/regenerate" body: "*" };
+  }
+}
+
+message CreateReadingRequest {
+  int64 persona_id = 1;
+  int64 spread_id = 2;
+  string question = 3;
+  int64 deck_id = 4;
+}
+
+message CreateReadingResponse {
+  int64 reading_id = 1;
+  repeated DrawnCardInfo cards = 2;
+}
+
+message DrawnCardInfo {
+  int32 position_index = 1;
+  CardInfo card = 2;
+  bool reversed = 3;
+}
+
+message StreamInterpretationRequest {
+  int64 reading_id = 1;
+}
+
+message StreamFollowUpRequest {
+  int64 reading_id = 1;
+  string question = 2;
+}
+
+message InterpretationChunk {
+  string delta = 1;
+  bool done = 2;
+  int64 message_id = 3;
+  string audio_url = 4;
+  int32 audio_duration_ms = 5;
+  string audio_error = 6;
+}
+
+message GetReadingRequest {
+  int64 reading_id = 1;
+}
+
+message ReadingDetail {
+  int64 id = 1;
+  int64 persona_id = 2;
+  int64 deck_id = 3;
+  int64 spread_id = 4;
+  string question = 5;
+  string status = 6;
+  int32 follow_up_count = 7;
+  string started_at = 8;
+  repeated DrawnCardInfo cards = 9;
+  repeated MessageInfo messages = 10;
+}
+
+message MessageInfo {
+  int64 id = 1;
+  string role = 2;
+  string content = 3;
+  string audio_url = 4;
+  int32 audio_duration_ms = 5;
+  string audio_error = 6;
+  string created_at = 7;
+}
+
+message ListMyReadingsRequest {
+  int32 limit = 1;
+  int32 offset = 2;
+}
+
+message ListMyReadingsResponse {
+  repeated ReadingSummary readings = 1;
+}
+
+message ReadingSummary {
+  int64 id = 1;
+  int64 persona_id = 2;
+  string question = 3;
+  string status = 4;
+  int32 follow_up_count = 5;
+  string started_at = 6;
+}
+
+message ClaimAnonymousReadingsRequest {
+  string anon_session_id = 1;
+}
+
+message ClaimAnonymousReadingsResponse {
+  int64 claimed_count = 1;
+}
+
+message CloseReadingRequest {
+  int64 reading_id = 1;
+}
+
+message CloseReadingResponse {}
+
+message RegenerateMessageAudioRequest {
+  int64 reading_id = 1;
+  int64 message_id = 2;
+}
+
+message RegenerateMessageAudioResponse {
+  string audio_url = 1;
+  int32 audio_duration_ms = 2;
+  string audio_error = 3;
+}

@@ -19,6 +19,9 @@
     },
     {
       "name": "PersonaService"
+    },
+    {
+      "name": "ReadingService"
     }
   ],
   "consumes": [
@@ -857,6 +860,310 @@
         ]
       }
     },
+    "/api/v1/readings": {
+      "get": {
+        "operationId": "ReadingService_ListMyReadings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListMyReadingsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      },
+      "post": {
+        "operationId": "ReadingService_CreateReading",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreateReadingResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CreateReadingRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/claim": {
+      "post": {
+        "operationId": "ReadingService_ClaimAnonymousReadings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ClaimAnonymousReadingsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ClaimAnonymousReadingsRequest"
+            }
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/{readingId}": {
+      "get": {
+        "operationId": "ReadingService_GetReading",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ReadingDetail"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "readingId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/{readingId}/close": {
+      "post": {
+        "operationId": "ReadingService_CloseReading",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CloseReadingResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "readingId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ReadingServiceCloseReadingBody"
+            }
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/{readingId}/follow_up": {
+      "post": {
+        "operationId": "ReadingService_StreamFollowUp",
+        "responses": {
+          "200": {
+            "description": "A successful response.(streaming responses)",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/definitions/v1InterpretationChunk"
+                },
+                "error": {
+                  "$ref": "#/definitions/rpcStatus"
+                }
+              },
+              "title": "Stream result of v1InterpretationChunk"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "readingId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ReadingServiceStreamFollowUpBody"
+            }
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/{readingId}/interpretation/stream": {
+      "get": {
+        "operationId": "ReadingService_StreamInterpretation",
+        "responses": {
+          "200": {
+            "description": "A successful response.(streaming responses)",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "result": {
+                  "$ref": "#/definitions/v1InterpretationChunk"
+                },
+                "error": {
+                  "$ref": "#/definitions/rpcStatus"
+                }
+              },
+              "title": "Stream result of v1InterpretationChunk"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "readingId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
+    "/api/v1/readings/{readingId}/messages/{messageId}/audio/regenerate": {
+      "post": {
+        "operationId": "ReadingService_RegenerateMessageAudio",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1RegenerateMessageAudioResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/rpcStatus"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "readingId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "format": "int64"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ReadingServiceRegenerateMessageAudioBody"
+            }
+          }
+        ],
+        "tags": [
+          "ReadingService"
+        ]
+      }
+    },
     "/api/v1/spreads": {
       "get": {
         "operationId": "DeckService_ListSpreads",
@@ -1012,6 +1319,20 @@
         "sortOrder": {
           "type": "integer",
           "format": "int32"
+        }
+      }
+    },
+    "ReadingServiceCloseReadingBody": {
+      "type": "object"
+    },
+    "ReadingServiceRegenerateMessageAudioBody": {
+      "type": "object"
+    },
+    "ReadingServiceStreamFollowUpBody": {
+      "type": "object",
+      "properties": {
+        "question": {
+          "type": "string"
         }
       }
     },
@@ -1241,6 +1562,62 @@
         }
       }
     },
+    "v1ClaimAnonymousReadingsRequest": {
+      "type": "object",
+      "properties": {
+        "anonSessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "v1ClaimAnonymousReadingsResponse": {
+      "type": "object",
+      "properties": {
+        "claimedCount": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1CloseReadingResponse": {
+      "type": "object"
+    },
+    "v1CreateReadingRequest": {
+      "type": "object",
+      "properties": {
+        "personaId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "spreadId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "question": {
+          "type": "string"
+        },
+        "deckId": {
+          "type": "string",
+          "format": "int64"
+        }
+      }
+    },
+    "v1CreateReadingResponse": {
+      "type": "object",
+      "properties": {
+        "readingId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DrawnCardInfo"
+          }
+        }
+      }
+    },
     "v1DeckDetail": {
       "type": "object",
       "properties": {
@@ -1296,6 +1673,46 @@
         }
       }
     },
+    "v1DrawnCardInfo": {
+      "type": "object",
+      "properties": {
+        "positionIndex": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "card": {
+          "$ref": "#/definitions/v1CardInfo"
+        },
+        "reversed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "v1InterpretationChunk": {
+      "type": "object",
+      "properties": {
+        "delta": {
+          "type": "string"
+        },
+        "done": {
+          "type": "boolean"
+        },
+        "messageId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "audioDurationMs": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "audioError": {
+          "type": "string"
+        }
+      }
+    },
     "v1ListDecksResponse": {
       "type": "object",
       "properties": {
@@ -1315,6 +1732,18 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "v1ListMyReadingsResponse": {
+      "type": "object",
+      "properties": {
+        "readings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ReadingSummary"
           }
         }
       }
@@ -1389,6 +1818,34 @@
     },
     "v1LogoutResponse": {
       "type": "object"
+    },
+    "v1MessageInfo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "role": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "audioUrl": {
+          "type": "string"
+        },
+        "audioDurationMs": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "audioError": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
     },
     "v1PersonaFull": {
       "type": "object",
@@ -1487,10 +1944,99 @@
         }
       }
     },
+    "v1ReadingDetail": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "personaId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "deckId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "spreadId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "question": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "followUpCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "startedAt": {
+          "type": "string"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1DrawnCardInfo"
+          }
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1MessageInfo"
+          }
+        }
+      }
+    },
+    "v1ReadingSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "int64"
+        },
+        "personaId": {
+          "type": "string",
+          "format": "int64"
+        },
+        "question": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "followUpCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      }
+    },
     "v1RefreshTokenRequest": {
       "type": "object",
       "properties": {
         "refreshToken": {
+          "type": "string"
+        }
+      }
+    },
+    "v1RegenerateMessageAudioResponse": {
+      "type": "object",
+      "properties": {
+        "audioUrl": {
+          "type": "string"
+        },
+        "audioDurationMs": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "audioError": {
           "type": "string"
         }
       }
