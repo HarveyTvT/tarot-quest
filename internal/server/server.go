@@ -11,6 +11,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 
 	tarotv1 "github.com/harveytvt/tarot-quest/gen/go/tarot/v1"
+	"github.com/harveytvt/tarot-quest/internal/auth"
 	"github.com/harveytvt/tarot-quest/internal/llm"
 	"github.com/harveytvt/tarot-quest/internal/storage"
 	"github.com/harveytvt/tarot-quest/internal/tts"
@@ -25,6 +26,9 @@ type Options struct {
 	LLM     *llm.Registry
 	TTS     *tts.Registry
 	Storage storage.Storage
+
+	Auth       *auth.Service
+	JWTManager *auth.JWTManager
 }
 
 // Server holds the assembled handler. New() returns a ready instance;
@@ -50,7 +54,11 @@ func New(opts Options) (*Server, error) {
 	engine := gin.New()
 	engine.Use(gin.Recovery())
 
-	gwMux, err := buildGatewayMux(opts.Version)
+	if opts.JWTManager != nil {
+		engine.Use(JWTMiddleware(opts.JWTManager))
+	}
+
+	gwMux, err := buildGatewayMux(opts.Version, opts.Auth)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +91,7 @@ func New(opts Options) (*Server, error) {
 // This is the in-process registration mode supported by grpc-gateway:
 // requests are dispatched to the Go method without serializing through
 // a gRPC client connection.
-func buildGatewayMux(version string) (*runtime.ServeMux, error) {
+func buildGatewayMux(version string, authSvc *auth.Service) (*runtime.ServeMux, error) {
 	mux := runtime.NewServeMux()
 
 	if err := tarotv1.RegisterHealthServiceHandlerServer(
@@ -92,6 +100,14 @@ func buildGatewayMux(version string) (*runtime.ServeMux, error) {
 		newHealthService(version),
 	); err != nil {
 		return nil, fmt.Errorf("register health gateway: %w", err)
+	}
+
+	if authSvc != nil {
+		if err := tarotv1.RegisterAuthServiceHandlerServer(
+			context.Background(), mux, newAuthHandler(authSvc),
+		); err != nil {
+			return nil, fmt.Errorf("register auth gateway: %w", err)
+		}
 	}
 
 	return mux, nil
