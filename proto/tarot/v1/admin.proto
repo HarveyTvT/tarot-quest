@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package tarot.v1;
+
+import "google/api/annotations.proto";
+import "tarot/v1/deck.proto";
+
+option go_package = "github.com/harveytvt/tarot-quest/gen/go/tarot/v1;tarotv1";
+
+service AdminService {
+  // Personas
+  rpc AdminListPersonas(AdminListPersonasRequest) returns (AdminListPersonasResponse) {
+    option (google.api.http) = { get: "/api/v1/admin/personas" };
+  }
+  rpc AdminCreatePersona(AdminCreatePersonaRequest) returns (PersonaFull) {
+    option (google.api.http) = { post: "/api/v1/admin/personas" body: "*" };
+  }
+  rpc AdminUpdatePersona(AdminUpdatePersonaRequest) returns (PersonaFull) {
+    option (google.api.http) = { put: "/api/v1/admin/personas/{id}" body: "*" };
+  }
+  rpc AdminDeletePersona(AdminDeletePersonaRequest) returns (AdminDeletePersonaResponse) {
+    option (google.api.http) = { delete: "/api/v1/admin/personas/{id}" };
+  }
+  rpc AdminPublishPersona(AdminPublishPersonaRequest) returns (PersonaFull) {
+    option (google.api.http) = { post: "/api/v1/admin/personas/{id}/publish" body: "*" };
+  }
+
+  // Decks
+  rpc AdminListDecks(AdminListDecksRequest) returns (AdminListDecksResponse) {
+    option (google.api.http) = { get: "/api/v1/admin/decks" };
+  }
+  rpc AdminCreateDeck(AdminCreateDeckRequest) returns (DeckSummary) {
+    option (google.api.http) = { post: "/api/v1/admin/decks" body: "*" };
+  }
+  rpc AdminUpdateDeck(AdminUpdateDeckRequest) returns (DeckSummary) {
+    option (google.api.http) = { put: "/api/v1/admin/decks/{id}" body: "*" };
+  }
+
+  // Cards
+  rpc AdminUpdateCard(AdminUpdateCardRequest) returns (CardInfo) {
+    option (google.api.http) = { put: "/api/v1/admin/cards/{id}" body: "*" };
+  }
+
+  // Spreads
+  rpc AdminListSpreads(AdminListSpreadsRequest) returns (AdminListSpreadsResponse) {
+    option (google.api.http) = { get: "/api/v1/admin/spreads" };
+  }
+  rpc AdminCreateSpread(AdminCreateSpreadRequest) returns (SpreadInfo) {
+    option (google.api.http) = { post: "/api/v1/admin/spreads" body: "*" };
+  }
+  rpc AdminUpdateSpread(AdminUpdateSpreadRequest) returns (SpreadInfo) {
+    option (google.api.http) = { put: "/api/v1/admin/spreads/{id}" body: "*" };
+  }
+  rpc AdminDeleteSpread(AdminDeleteSpreadRequest) returns (AdminDeleteSpreadResponse) {
+    option (google.api.http) = { delete: "/api/v1/admin/spreads/{id}" };
+  }
+
+  // Config introspection
+  rpc ListLLMProviders(ListLLMProvidersRequest) returns (ListLLMProvidersResponse) {
+    option (google.api.http) = { get: "/api/v1/admin/llm/providers" };
+  }
+  rpc ListTTSProviders(ListTTSProvidersRequest) returns (ListTTSProvidersResponse) {
+    option (google.api.http) = { get: "/api/v1/admin/tts/providers" };
+  }
+}
+
+// PersonaFull (admin view with all fields)
+message PersonaFull {
+  int64 id = 1;
+  string slug = 2;
+  string name = 3;
+  string avatar_url = 4;
+  string tagline = 5;
+  string description = 6;
+  string tier = 7;
+  string system_prompt = 8;
+  string llm_provider_name = 9;
+  string llm_model = 10;
+  double llm_temperature = 11;
+  int32 llm_max_tokens = 12;
+  string tts_provider_name = 13;
+  string tts_voice_id = 14;
+  double tts_speed = 15;
+  int64 default_deck_id = 16;
+  int32 sort_order = 17;
+  bool is_published = 18;
+}
+
+message AdminListPersonasRequest {}
+message AdminListPersonasResponse { repeated PersonaFull personas = 1; }
+
+message AdminCreatePersonaRequest {
+  string slug = 1;
+  string name = 2;
+  string avatar_url = 3;
+  string tagline = 4;
+  string description = 5;
+  string tier = 6;
+  string system_prompt = 7;
+  string llm_provider_name = 8;
+  string llm_model = 9;
+  double llm_temperature = 10;
+  int32 llm_max_tokens = 11;
+  string tts_provider_name = 12;
+  string tts_voice_id = 13;
+  double tts_speed = 14;
+  int64 default_deck_id = 15;
+  int32 sort_order = 16;
+}
+
+message AdminUpdatePersonaRequest {
+  int64 id = 1;
+  string slug = 2;
+  string name = 3;
+  string avatar_url = 4;
+  string tagline = 5;
+  string description = 6;
+  string tier = 7;
+  string system_prompt = 8;
+  string llm_provider_name = 9;
+  string llm_model = 10;
+  double llm_temperature = 11;
+  int32 llm_max_tokens = 12;
+  string tts_provider_name = 13;
+  string tts_voice_id = 14;
+  double tts_speed = 15;
+  int64 default_deck_id = 16;
+  int32 sort_order = 17;
+}
+
+message AdminDeletePersonaRequest { int64 id = 1; }
+message AdminDeletePersonaResponse {}
+
+message AdminPublishPersonaRequest {
+  int64 id = 1;
+  bool published = 2;
+}
+
+message AdminListDecksRequest {}
+message AdminListDecksResponse { repeated DeckSummary decks = 1; }
+
+message AdminCreateDeckRequest {
+  string name = 1;
+  string slug = 2;
+  string description = 3;
+  string cover_url = 4;
+  bool is_default = 5;
+}
+
+message AdminUpdateDeckRequest {
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  string description = 4;
+  string cover_url = 5;
+  bool is_default = 6;
+}
+
+message AdminUpdateCardRequest {
+  int64 id = 1;
+  string name = 2;
+  string image_url = 3;
+  string keywords_upright = 4;
+  string keywords_reversed = 5;
+  string meaning_upright = 6;
+  string meaning_reversed = 7;
+}
+
+message AdminListSpreadsRequest {}
+message AdminListSpreadsResponse { repeated SpreadInfo spreads = 1; }
+
+message AdminCreateSpreadRequest {
+  string name = 1;
+  string slug = 2;
+  int32 card_count = 3;
+  string tier = 4;
+  string positions = 5;
+  int32 sort_order = 6;
+}
+
+message AdminUpdateSpreadRequest {
+  int64 id = 1;
+  string name = 2;
+  string slug = 3;
+  int32 card_count = 4;
+  string tier = 5;
+  string positions = 6;
+  int32 sort_order = 7;
+}
+
+message AdminDeleteSpreadRequest { int64 id = 1; }
+message AdminDeleteSpreadResponse {}
+
+message ListLLMProvidersRequest {}
+message ListLLMProvidersResponse { repeated string names = 1; }
+
+message ListTTSProvidersRequest {}
+message ListTTSProvidersResponse { repeated string names = 1; }
