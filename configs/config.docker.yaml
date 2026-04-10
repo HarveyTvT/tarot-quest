@@ -29,3 +29,9 @@ tts:
   providers:
     - name: edge-tts-default
       kind: edge_tts
+
+sms:
+  provider: mock
+
+wechat:
+  provider: mock

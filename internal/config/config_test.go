@@ -185,6 +185,33 @@ jwt:
 	require.Equal(t, 720*time.Hour, cfg.JWT.RefreshTTL)
 }
 
+func TestSMSAndWechatConfig(t *testing.T) {
+	yaml := `
+server:
+  addr: ":8080"
+  base_url: "http://localhost:8080"
+db:
+  dsn: "user:pass@tcp(localhost:3306)/db?parseTime=true"
+jwt:
+  secret_env: TEST_JWT_SECRET
+  access_ttl: 1h
+  refresh_ttl: 720h
+sms:
+  provider: mock
+wechat:
+  provider: mock
+`
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	require.NoError(t, os.WriteFile(path, []byte(yaml), 0o644))
+	t.Setenv("TEST_JWT_SECRET", "test-secret-32-bytes-long-xxxxx")
+
+	cfg, err := config.LoadFromFile(path)
+	require.NoError(t, err)
+	require.Equal(t, "mock", cfg.SMS.Provider)
+	require.Equal(t, "mock", cfg.Wechat.Provider)
+}
+
 func TestJWTConfigInvalidDuration(t *testing.T) {
 	yaml := `
 server:

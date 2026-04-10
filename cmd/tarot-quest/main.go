@@ -15,12 +15,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harveytvt/tarot-quest/internal/auth"
 	"github.com/harveytvt/tarot-quest/internal/config"
 	"github.com/harveytvt/tarot-quest/internal/db"
 	"github.com/harveytvt/tarot-quest/internal/llm"
 	"github.com/harveytvt/tarot-quest/internal/server"
+	"github.com/harveytvt/tarot-quest/internal/sms"
 	"github.com/harveytvt/tarot-quest/internal/storage"
 	"github.com/harveytvt/tarot-quest/internal/tts"
+	"github.com/harveytvt/tarot-quest/internal/wechat"
 )
 
 // Version is the build version. Override at link time:
@@ -88,11 +91,22 @@ func run(configPath string) error {
 	}
 	slog.Info("storage initialized")
 
+	jwtMgr := auth.NewJWTManager(cfg.JWT.Secret, cfg.JWT.AccessTTL)
+
+	smsProvider := buildSMSProvider(cfg)
+	wechatProvider := buildWechatProvider(cfg)
+
+	authRepo := auth.NewRepo(bunDB)
+	authSvc := auth.NewService(authRepo, jwtMgr, smsProvider, wechatProvider, cfg.JWT.RefreshTTL)
+	slog.Info("auth service initialized")
+
 	srv, err := server.New(server.Options{
-		Version: Version,
-		LLM:     llmRegistry,
-		TTS:     ttsRegistry,
-		Storage: storageBackend,
+		Version:    Version,
+		LLM:        llmRegistry,
+		TTS:        ttsRegistry,
+		Storage:    storageBackend,
+		Auth:       authSvc,
+		JWTManager: jwtMgr,
 	})
 	if err != nil {
 		return err
@@ -154,6 +168,28 @@ func buildTTSRegistry(cfg *config.Config) (*tts.Registry, error) {
 		}
 	}
 	return tts.BuildRegistry(cfgs)
+}
+
+func buildSMSProvider(cfg *config.Config) sms.Provider {
+	switch cfg.SMS.Provider {
+	case "mock", "":
+		slog.Info("using mock SMS provider")
+		return sms.NewMockProvider()
+	default:
+		slog.Warn("unknown sms provider, falling back to mock", slog.String("provider", cfg.SMS.Provider))
+		return sms.NewMockProvider()
+	}
+}
+
+func buildWechatProvider(cfg *config.Config) wechat.Provider {
+	switch cfg.Wechat.Provider {
+	case "mock", "":
+		slog.Info("using mock WeChat provider")
+		return wechat.NewMockProvider()
+	default:
+		slog.Warn("unknown wechat provider, falling back to mock", slog.String("provider", cfg.Wechat.Provider))
+		return wechat.NewMockProvider()
+	}
 }
 
 func buildStorage(cfg *config.Config) (storage.Storage, error) {

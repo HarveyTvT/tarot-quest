@@ -23,6 +23,8 @@ type Config struct {
 	Storage StorageConfig `yaml:"storage"`
 	LLM     LLMConfig     `yaml:"llm"`
 	TTS     TTSConfig     `yaml:"tts"`
+	SMS     SMSConfig     `yaml:"sms"`
+	Wechat  WechatConfig  `yaml:"wechat"`
 }
 
 type ServerConfig struct {
@@ -80,6 +82,28 @@ type TTSProviderConfig struct {
 	BaseURL   string `yaml:"base_url"`
 	APIKeyEnv string `yaml:"api_key_env"`
 	APIKey    string `yaml:"-"`
+}
+
+type SMSConfig struct {
+	Provider string          `yaml:"provider"` // "mock" or "aliyun"
+	Aliyun   AliyunSMSConfig `yaml:"aliyun"`
+}
+
+type AliyunSMSConfig struct {
+	AccessKeyIDEnv     string `yaml:"access_key_id_env"`
+	AccessKeyID        string `yaml:"-"`
+	AccessKeySecretEnv string `yaml:"access_key_secret_env"`
+	AccessKeySecret    string `yaml:"-"`
+	SignName           string `yaml:"sign_name"`
+	TemplateCode       string `yaml:"template_code"`
+}
+
+type WechatConfig struct {
+	Provider     string `yaml:"provider"` // "mock" or "real"
+	AppIDEnv     string `yaml:"app_id_env"`
+	AppID        string `yaml:"-"`
+	AppSecretEnv string `yaml:"app_secret_env"`
+	AppSecret    string `yaml:"-"`
 }
 
 // LoadFromFile reads YAML from path, decodes it into a Config, and
@@ -149,6 +173,35 @@ func resolveEnv(cfg *Config) error {
 			return fmt.Errorf("env var %s referenced by tts.providers[%s].api_key_env is not set", p.APIKeyEnv, p.Name)
 		}
 		p.APIKey = v
+	}
+
+	if cfg.SMS.Provider != "mock" && cfg.SMS.Aliyun.AccessKeyIDEnv != "" {
+		v, ok := os.LookupEnv(cfg.SMS.Aliyun.AccessKeyIDEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by sms.aliyun.access_key_id_env is not set", cfg.SMS.Aliyun.AccessKeyIDEnv)
+		}
+		cfg.SMS.Aliyun.AccessKeyID = v
+	}
+	if cfg.SMS.Provider != "mock" && cfg.SMS.Aliyun.AccessKeySecretEnv != "" {
+		v, ok := os.LookupEnv(cfg.SMS.Aliyun.AccessKeySecretEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by sms.aliyun.access_key_secret_env is not set", cfg.SMS.Aliyun.AccessKeySecretEnv)
+		}
+		cfg.SMS.Aliyun.AccessKeySecret = v
+	}
+	if cfg.Wechat.Provider != "mock" && cfg.Wechat.AppIDEnv != "" {
+		v, ok := os.LookupEnv(cfg.Wechat.AppIDEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by wechat.app_id_env is not set", cfg.Wechat.AppIDEnv)
+		}
+		cfg.Wechat.AppID = v
+	}
+	if cfg.Wechat.Provider != "mock" && cfg.Wechat.AppSecretEnv != "" {
+		v, ok := os.LookupEnv(cfg.Wechat.AppSecretEnv)
+		if !ok {
+			return fmt.Errorf("env var %s referenced by wechat.app_secret_env is not set", cfg.Wechat.AppSecretEnv)
+		}
+		cfg.Wechat.AppSecret = v
 	}
 
 	return nil

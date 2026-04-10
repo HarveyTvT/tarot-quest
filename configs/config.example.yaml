@@ -36,3 +36,16 @@ tts:
       api_key_env: TQ_ELEVENLABS_KEY
     - name: edge-tts-default
       kind: edge_tts
+
+sms:
+  provider: mock  # "mock" or "aliyun"
+  # aliyun:
+  #   access_key_id_env: TQ_SMS_AK_ID
+  #   access_key_secret_env: TQ_SMS_AK_SECRET
+  #   sign_name: "塔罗探索"
+  #   template_code: "SMS_xxx"
+
+wechat:
+  provider: mock  # "mock" or "real"
+  # app_id_env: TQ_WECHAT_APP_ID
+  # app_secret_env: TQ_WECHAT_APP_SECRET
